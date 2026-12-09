@@ -14,6 +14,11 @@ import {
   FieldLabel,
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { ApiError } from '@/lib/api-client'
+import {
+  loginWithBackend,
+  mapBackendRoleToPortal,
+} from '@/lib/backend-sync'
 import { resolveAccountAccess } from '@/features/auth/auth-access'
 import { FAST_TRANSITION } from '@/lib/motion'
 import { ROUTES } from '@/routes/route-registry'
@@ -34,13 +39,20 @@ export function LoginForm({
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [resolvedRoute, setResolvedRoute] = useState<{
+    route: string
+    portalName: string
+  } | null>(null)
 
   const goToStep = (nextStep: LoginStep) => {
     setStep(nextStep)
     onStepChange?.(nextStep)
   }
 
-  const handleCredentialsSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleCredentialsSubmit = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
     event.preventDefault()
     const trimmedEmail = email.trim()
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
@@ -53,8 +65,22 @@ export function LoginForm({
     }
 
     setError(null)
-    goToStep('otp')
-    toast.success(`Verification code sent to ${trimmedEmail}.`)
+    setIsSubmitting(true)
+    try {
+      const auth = await loginWithBackend(trimmedEmail, password)
+      const portal = mapBackendRoleToPortal(auth.user.role)
+      setResolvedRoute({ route: portal.route, portalName: portal.portalName })
+      goToStep('otp')
+      toast.success('Credentials verified. Enter any 6-digit code to continue.')
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message)
+      } else {
+        setError('Unable to reach backend server. Ensure Spring Boot is running on port 8080.')
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   if (step === 'otp') {
@@ -70,7 +96,7 @@ export function LoginForm({
           email={activeEmail}
           onBack={() => goToStep('credentials')}
           onVerified={() => {
-            const access = resolveAccountAccess(activeEmail)
+            const access = resolvedRoute ?? resolveAccountAccess(activeEmail)
             toast.success(`Signed in. Redirecting to ${access.portalName}.`)
             navigate(access.route)
           }}
@@ -149,7 +175,9 @@ export function LoginForm({
           </Field>
           {error ? <FieldError>{error}</FieldError> : null}
           <Field>
-            <Button type="submit">Login</Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Signing in...' : 'Login'}
+            </Button>
             <FieldDescription className="text-center">
               Don&apos;t have an account?{' '}
               <Link

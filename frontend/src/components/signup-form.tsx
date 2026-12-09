@@ -22,6 +22,8 @@ import {
   FieldLabel,
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { ApiError } from '@/lib/api-client'
+import { registerWithBackend } from '@/lib/backend-sync'
 import { registerAccountAccess } from '@/features/auth/auth-access'
 import { FAST_TRANSITION } from '@/lib/motion'
 import { ROUTES } from '@/routes/route-registry'
@@ -154,10 +156,31 @@ export function SignupForm({
           description="Enter the verification code we sent to confirm your email:"
           submitLabel="Verify & Create Account"
           onBack={() => goToStep('details')}
-          onVerified={() => {
-            registerAccountAccess(email, role)
-            toast.success(`${roleConfig.label} verified and created.`)
-            navigate(roleConfig.route)
+          onVerified={async () => {
+            try {
+              const res = await registerWithBackend({
+                email: email.trim(),
+                password,
+                role: role === 'provider' ? 'COURSE_PROVIDER' : 'STUDENT',
+                fullName: fullName.trim(),
+              })
+              registerAccountAccess(email, role)
+              if (res.user.status === 'PENDING_REVIEW') {
+                toast.info(res.message)
+                navigate(ROUTES.public.login)
+                return
+              }
+              toast.success(`${roleConfig.label} verified and created.`)
+              navigate(roleConfig.route)
+            } catch (err) {
+              const message =
+                err instanceof ApiError
+                  ? err.message
+                  : 'Registration failed. Ensure Spring Boot is running on port 8080.'
+              toast.error(message)
+              setError(message)
+              goToStep('details')
+            }
           }}
         />
       </motion.div>

@@ -1,9 +1,10 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import { AppLayout } from '@/layouts/AppLayout'
 import { PublicLayout } from '@/layouts/PublicLayout'
+import { hydrateSessionFromBackend } from '@/lib/backend-sync'
 import { ROUTES } from '@/routes/route-registry'
 
 const LandingPage = lazy(() => import('@/public/LandingPage'))
@@ -36,6 +37,10 @@ const AdminCourseProvidersPage = lazy(
 )
 
 export function App() {
+  useEffect(() => {
+    void hydrateSessionFromBackend()
+  }, [])
+
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>

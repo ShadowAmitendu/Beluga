@@ -44,6 +44,7 @@ import {
   type ThemePreference,
 } from '@/context/theme-context'
 import { useTheme } from '@/context/theme-context'
+import { logoutFromBackend } from '@/lib/backend-sync'
 import { getInitials } from '@/lib/utils'
 import {
   ROLE_META,
@@ -393,7 +394,11 @@ export function NavUser({
 
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => navigateAndClose(ROUTES.public.home)}
+              onClick={() => {
+                void logoutFromBackend().finally(() => {
+                  navigateAndClose(ROUTES.public.home)
+                })
+              }}
             >
               <RiLogoutBoxLine />
               Log out

@@ -72,3 +72,8 @@ HELP.md
 *.sln
 *.sw?
 .vscode/
+
+# Local H2 database files
+backend/data/
+*.mv.db
+*.trace.db
