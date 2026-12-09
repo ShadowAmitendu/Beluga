@@ -25,7 +25,7 @@ import {
   saveStudentProfile,
   saveStudentProjects,
   saveStudentResumes,
-  saveStudentSelectedRoleIds,
+  saveStudentGoalRoleIds,
 } from '@/features/student/student-store'
 import type { DashboardRoleKey } from '@/routes/route-registry'
 import { ROUTES } from '@/routes/route-registry'
@@ -177,7 +177,7 @@ async function hydrateRoleDataFromBackend(user: AuthUserDto): Promise<void> {
     saveStudentProjects(projects)
     saveStudentResumes(resumes)
     saveStudentCoupons(coupons)
-    saveStudentSelectedRoleIds(roles.map((r) => r.id))
+    saveStudentGoalRoleIds(roles.map((r) => r.id))
   } else if (user.role === 'COURSE_PROVIDER') {
     const [profile, courses, trainers] = await Promise.all([
       apiFetch<ProviderProfile>('/api/v1/me/profile'),
